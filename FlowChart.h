@@ -7,9 +7,28 @@
 #include <string>
 #include <cmath>
 #include <algorithm>
+#include "Pseudocode.h"
 
 class Flowchart {
 private:
+// ========== VISTAS DEL ALGORITMO ==========
+
+enum class Vista {
+    Diagrama,
+    Codigo
+};
+
+Vista vistaActual = Vista::Diagrama;
+
+Pseudocode pseudocodigo;
+
+sf::FloatRect areaTabDiagrama{
+    20.f, 65.f, 370.f, 40.f
+};
+
+sf::FloatRect areaTabCodigo{
+    410.f, 65.f, 370.f, 40.f
+};
 
     enum class Tipo {
         Terminal,
@@ -353,6 +372,88 @@ private:
         );
     }
 
+void dibujarPestanas() {
+
+    bool diagramaActivo =
+        vistaActual == Vista::Diagrama;
+
+    sf::Color colorActivo(35, 75, 130);
+    sf::Color colorInactivo(32, 45, 65);
+    sf::Color bordeActivo(100, 170, 255);
+
+    // Fondo de las pestanas
+    sf::RectangleShape fondo({800.f, 60.f});
+
+    fondo.setPosition(0.f, 60.f);
+    fondo.setFillColor(sf::Color(19, 27, 42));
+
+    ventana.draw(fondo);
+
+    // Pestana diagrama
+    sf::RectangleShape tabDiagrama({
+        370.f, 40.f
+    });
+
+    tabDiagrama.setPosition(20.f, 65.f);
+
+    tabDiagrama.setFillColor(
+        diagramaActivo
+            ? colorActivo
+            : colorInactivo
+    );
+
+    tabDiagrama.setOutlineThickness(1.f);
+
+    tabDiagrama.setOutlineColor(
+        diagramaActivo
+            ? bordeActivo
+            : colorInactivo
+    );
+
+    ventana.draw(tabDiagrama);
+
+    // Pestana pseudocodigo
+    sf::RectangleShape tabCodigo({
+        370.f, 40.f
+    });
+
+    tabCodigo.setPosition(410.f, 65.f);
+
+    tabCodigo.setFillColor(
+        !diagramaActivo
+            ? colorActivo
+            : colorInactivo
+    );
+
+    tabCodigo.setOutlineThickness(1.f);
+
+    tabCodigo.setOutlineColor(
+        !diagramaActivo
+            ? bordeActivo
+            : colorInactivo
+    );
+
+    ventana.draw(tabCodigo);
+
+    // Textos
+    dibujarTexto(
+        "DIAGRAMA DE FLUJO",
+        205.f,
+        85.f,
+        15,
+        sf::Color::White
+    );
+
+    dibujarTexto(
+        "PSEUDOCODIGO",
+        595.f,
+        85.f,
+        15,
+        sf::Color::White
+    );
+}
+
+
 public:
 
     bool estaAbierta() const {
@@ -379,62 +480,144 @@ public:
             return;
 
         ventana.create(
-            sf::VideoMode(800, 750),
-            "MakiGame - Diagrama de flujo",
-            sf::Style::Titlebar | sf::Style::Close
-        );
+    sf::VideoMode(800, 750),
+    "MakiGame - Visualizador de algoritmos",
+    sf::Style::Titlebar | sf::Style::Close
+);
+
+vistaActual = Vista::Diagrama;
+pseudocodigo.reiniciarVista();
 
         ventana.setPosition({150, 80});
         desplazamiento = 0;
         zoom = 1.f;
     }
 
-    void procesarEventos() {
+    
+void procesarEventos() {
 
-        if (!ventana.isOpen())
+    if (!ventana.isOpen())
+        return;
+
+    sf::Event evento;
+
+    while (ventana.pollEvent(evento)) {
+
+        // Cerrar ventana
+        if (evento.type == sf::Event::Closed) {
+            ventana.close();
             return;
+        }
 
-        sf::Event evento;
+        // Controles generales
+        if (evento.type == sf::Event::KeyPressed) {
 
-        while (ventana.pollEvent(evento)) {
-
-            if (evento.type == sf::Event::Closed)
+            if (
+                evento.key.code == sf::Keyboard::Escape ||
+                evento.key.code == sf::Keyboard::F2
+            ) {
                 ventana.close();
-
-            if (evento.type == sf::Event::KeyPressed) {
-
-                if (evento.key.code == sf::Keyboard::Escape ||
-                    evento.key.code == sf::Keyboard::F2) {
-
-                    ventana.close();
-                }
-
-                if (evento.key.code == sf::Keyboard::Up)
-                    desplazamiento -= 80.f;
-
-                if (evento.key.code == sf::Keyboard::Down)
-                    desplazamiento += 80.f;
-
-                if (evento.key.code == sf::Keyboard::Add)
-                    zoom = std::max(0.5f, zoom - 0.1f);
-
-                if (evento.key.code == sf::Keyboard::Subtract)
-                    zoom = std::min(2.5f, zoom + 0.1f);
-
-                if (evento.key.code == sf::Keyboard::Home) {
-                    desplazamiento = 0;
-                    zoom = 1.f;
-                }
+                return;
             }
 
-            if (evento.type ==
-                sf::Event::MouseWheelScrolled) {
+            // Cambiar de vista con TAB
+            if (evento.key.code == sf::Keyboard::Tab) {
 
-                desplazamiento -=
-                    evento.mouseWheelScroll.delta * 75.f;
+                vistaActual =
+                    vistaActual == Vista::Diagrama
+                    ? Vista::Codigo
+                    : Vista::Diagrama;
+
+                continue;
             }
         }
+
+        // Seleccionar pestana con el mouse
+        if (
+            evento.type ==
+            sf::Event::MouseButtonPressed
+        ) {
+
+            if (
+                evento.mouseButton.button ==
+                sf::Mouse::Left
+            ) {
+
+                sf::Vector2f posicion =
+                    ventana.mapPixelToCoords(
+                        sf::Vector2i(
+                            evento.mouseButton.x,
+                            evento.mouseButton.y
+                        ),
+                        ventana.getDefaultView()
+                    );
+
+                if (
+                    areaTabDiagrama.contains(posicion)
+                ) {
+                    vistaActual = Vista::Diagrama;
+                    continue;
+                }
+
+                if (
+                    areaTabCodigo.contains(posicion)
+                ) {
+                    vistaActual = Vista::Codigo;
+                    continue;
+                }
+            }
+        }
+
+        // Eventos exclusivos del pseudocodigo
+        if (vistaActual == Vista::Codigo) {
+
+            pseudocodigo.procesarEvento(evento);
+
+            continue;
+        }
+
+        // Eventos exclusivos del diagrama
+        if (evento.type == sf::Event::KeyPressed) {
+
+            if (evento.key.code == sf::Keyboard::Up)
+                desplazamiento -= 80.f;
+
+            if (evento.key.code == sf::Keyboard::Down)
+                desplazamiento += 80.f;
+
+            if (evento.key.code == sf::Keyboard::Add)
+                zoom = std::max(
+                    0.5f,
+                    zoom - 0.1f
+                );
+
+            if (
+                evento.key.code ==
+                sf::Keyboard::Subtract
+            )
+                zoom = std::min(
+                    2.5f,
+                    zoom + 0.1f
+                );
+
+            if (evento.key.code == sf::Keyboard::Home) {
+
+                desplazamiento = 0.f;
+                zoom = 1.f;
+            }
+        }
+
+        if (
+            evento.type ==
+            sf::Event::MouseWheelScrolled
+        ) {
+
+            desplazamiento -=
+                evento.mouseWheelScroll.delta * 75.f;
+        }
     }
+}
+
 
     template <
         size_t M, size_t F, size_t B,
@@ -454,7 +637,21 @@ public:
         int lastIf,
         int lastElse
     ) {
-
+        // Generar tambien el pseudocodigo
+pseudocodigo.generar(
+    principal,
+    funcion,
+    bucle,
+    bloqueIf,
+    bloqueElse,
+    repeticiones,
+    ejecutando,
+    lastMain,
+    lastF1,
+    lastBucle,
+    lastIf,
+    lastElse
+);
         nodos.clear();
         conexiones.clear();
 
@@ -652,18 +849,30 @@ public:
         conectar(ultimo, fin);
     }
 
-    void dibujar() {
+    
+void dibujar() {
 
-        if (!ventana.isOpen() || !fuenteCargada)
-            return;
+    if (!ventana.isOpen() || !fuenteCargada)
+        return;
 
-        float altoVista = 690.f * zoom;
+    ventana.clear(sf::Color(19, 27, 42));
+
+    // ==================================
+    // VISTA DEL DIAGRAMA DE FLUJO
+    // ==================================
+
+    if (vistaActual == Vista::Diagrama) {
+
+        float altoVista = 630.f * zoom;
 
         desplazamiento = std::max(
             0.f,
             std::min(
                 desplazamiento,
-                std::max(0.f, altura - altoVista)
+                std::max(
+                    0.f,
+                    altura - altoVista
+                )
             )
         );
 
@@ -676,37 +885,78 @@ public:
             )
         );
 
+        // Dejar espacio para las pestanas
         vista.setViewport(
-            sf::FloatRect(0.f, 0.08f, 1.f, 0.92f)
+            sf::FloatRect(
+                0.f,
+                0.16f,
+                1.f,
+                0.84f
+            )
         );
 
-        ventana.clear(sf::Color(19, 27, 42));
         ventana.setView(vista);
 
+        // Dibujar conexiones
         for (const auto& conexion : conexiones)
             dibujarConexion(conexion);
 
+        // Dibujar nodos
         for (const auto& nodo : nodos)
             dibujarNodo(nodo);
-
-        ventana.setView(ventana.getDefaultView());
-
-        sf::RectangleShape cabecera({800, 60});
-        cabecera.setFillColor(sf::Color(27, 39, 58));
-        ventana.draw(cabecera);
-
-        dibujarTexto(
-            "MAKIGAME | DIAGRAMA DE FLUJO",
-            400, 18, 18,
-            sf::Color::White
-        );
-
-        dibujarTexto(
-            "Rueda: desplazar | +/-: zoom | F2: cerrar",
-            400, 43, 13,
-            sf::Color(165, 185, 210)
-        );
-
-        ventana.display();
     }
+
+    // ==================================
+    // VISTA DEL PSEUDOCODIGO
+    // ==================================
+
+    else {
+
+        pseudocodigo.dibujar(
+            ventana,
+            fuente
+        );
+    }
+
+    // ==================================
+    // CABECERA GENERAL
+    // ==================================
+
+    ventana.setView(
+        ventana.getDefaultView()
+    );
+
+    sf::RectangleShape cabecera({
+        800.f,
+        60.f
+    });
+
+    cabecera.setFillColor(
+        sf::Color(27, 39, 58)
+    );
+
+    ventana.draw(cabecera);
+
+    dibujarTexto(
+        "MAKIGAME | VISUALIZADOR DE ALGORITMOS",
+        400.f,
+        18.f,
+        18,
+        sf::Color::White
+    );
+
+    dibujarTexto(
+        "TAB: cambiar vista | Rueda: desplazar | F2: cerrar",
+        400.f,
+        43.f,
+        13,
+        sf::Color(165, 185, 210)
+    );
+
+    // Dibujar pestanas
+    dibujarPestanas();
+
+    ventana.display();
+}
+
 };
