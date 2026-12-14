@@ -12,6 +12,7 @@
 #include <array>
 #include "GameManager.h"
 #include "constantes.h"
+#include "FlowChart.h"
 
 using namespace std;
 using namespace Constantes;
@@ -1199,6 +1200,29 @@ int main()
     bool mouseButtonlevelPressed = false;
     bool mouseButtonlevelPressed2 = false;
 
+
+    //------------------------------------------------------
+    // ========== DIAGRAMA DE FLUJO ==========
+
+Flowchart diagramaFlujo;
+
+sf::RectangleShape botonFlujo(
+    sf::Vector2f(180.f, 32.f)
+);
+
+botonFlujo.setPosition(20.f, 10.f);
+botonFlujo.setFillColor(sf::Color(35, 65, 105));
+botonFlujo.setOutlineColor(sf::Color(100, 170, 255));
+botonFlujo.setOutlineThickness(1.f);
+
+sf::Text textoFlujo;
+
+textoFlujo.setFont(font);
+textoFlujo.setString("Diagrama de flujo [F2]");
+textoFlujo.setCharacterSize(14);
+textoFlujo.setFillColor(sf::Color::White);
+textoFlujo.setPosition(28.f, 17.f);
+
     while (window.isOpen())
     {
         // cout << pNivel.laststate << "  estado  " << state << endl;
@@ -1221,6 +1245,36 @@ int main()
         sf::Event event;
         while (window.pollEvent(event))
         {
+            // Abrir o cerrar mediante F2
+if (event.type == sf::Event::KeyPressed)
+{
+    if (event.key.code == sf::Keyboard::F2)
+    {
+        diagramaFlujo.alternar();
+    }
+}
+
+// Abrir o cerrar mediante el boton
+if (event.type == sf::Event::MouseButtonPressed)
+{
+    if (event.mouseButton.button == sf::Mouse::Left)
+    {
+        sf::Vector2f posicion =
+            window.mapPixelToCoords(
+                sf::Vector2i(
+                    event.mouseButton.x,
+                    event.mouseButton.y
+                )
+            );
+
+        if (botonFlujo.getGlobalBounds().contains(posicion))
+        {
+            diagramaFlujo.alternar();
+            continue;
+        }
+    }
+}
+//--------------------------------------------------------
             if (event.type == sf::Event::Closed)
             {
                 window.close();
@@ -2261,10 +2315,37 @@ int main()
             }
         }
 
-        // ... rest of your rendering code
-        window.display();   
-    }
+        // Dibujar boton en la ventana principal
+window.draw(botonFlujo);
+window.draw(textoFlujo);
 
+window.display();
+
+// Procesar eventos de la ventana secundaria
+diagramaFlujo.procesarEventos();
+
+// Actualizar el diagrama de flujo
+if (window.isOpen() && diagramaFlujo.estaAbierta())
+{
+    diagramaFlujo.generar(
+        pNivel.mainbot,
+        pNivel.f1bot,
+        pNivel.buclebot,
+        pNivel.ifbot,
+        pNivel.elsebot,
+        counter,
+        pNivel.booliniciar,
+        pNivel.lastmov,
+        pNivel.lastmovf1,
+        pNivel.lastmovBucle,
+        pNivel.lastmovIf,
+        pNivel.lastmovElse
+    );
+
+    diagramaFlujo.dibujar();
+}   
+    }
+    diagramaFlujo.cerrar();
     return 0;
 }
 
